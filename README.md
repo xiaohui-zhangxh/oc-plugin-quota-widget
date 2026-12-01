@@ -32,11 +32,17 @@ Switching rebuilds the provider list, so turns that are running at that moment c
 
 切换会重建 provider 列表，正好在跑的会话可能停在 `Model unavailable: …`。服务端插件每 15 秒检查一次 30 分钟内因此失败的会话。一级会话等模型恢复可路由后发送「继续」，失败则按 30 秒到 5 分钟退避重试。子代理失败交给父会话：如果父会话已成功结束，且失败 30 秒后仍没有新建重试子会话，插件就给父会话发一条通知，带上子会话 id 和错误；由父会话决定要不要重试，插件不会直接补跑子会话。恢复逻辑在服务端进程里跑，桌面窗口关着也生效。
 
+### TUI
+
+The same directory also ships a TUI part. In the terminal UI, run `/quota` (or pick **OpenCode Go 用量** in the command palette) to open the quota table in the session's right-side panel; run it again to close. Use ↑/↓ to pick an account, Enter to switch, `a` to toggle auto switch, `r` to refresh, `f` to toggle full screen, and Esc or `q` to close; the host falls back to full screen when the terminal is too narrow. The TUI part polls the same server RPC every 30 seconds, so proactive switching also works while the desktop window is closed.
+
+同一个目录也带 TUI 部分。在终端里运行 `/quota`（或在命令面板选 **OpenCode Go 用量**），额度表会开在会话右侧面板；再运行一次即关闭。↑↓ 选账号，Enter 切换，`a` 开关自动切换，`r` 刷新，`f` 全屏，Esc 或 `q` 关闭；终端太窄时宿主自动改成全屏。TUI 部分每 30 秒调同一个服务端 RPC，所以桌面窗口关着也能主动切号。
+
 ## Install / 安装
 
-Requires OpenCode v2 with desktop GUI plugin support. Clone the repo into the global plugins directory; it loads automatically.
+Requires OpenCode v2. Clone the repo into the global plugins directory; the server and TUI parts load automatically. The desktop pill needs a build with GUI plugin support.
 
-需要支持桌面 GUI 插件的 OpenCode v2。把仓库克隆到全局插件目录即可自动加载。
+需要 OpenCode v2。把仓库克隆到全局插件目录即可自动加载服务端和 TUI 部分；桌面胶囊需要支持 GUI 插件的版本。
 
 ```sh
 git clone https://github.com/xiaohui-zhangxh/oc-plugin-quota-widget \
@@ -55,9 +61,9 @@ To load it from another directory, add that directory to `plugins` in `~/.config
 
 ## Build / 构建
 
-The GUI bundle `gui-experimental.cjs` is committed, so no build is needed to use the plugin. Rebuild after changing `src/gui.tsx`:
+The GUI bundle `gui-experimental.cjs` is committed, so no build is needed to use the plugin. The TUI part `tui.tsx` is loaded directly. Rebuild the GUI after changing `src/gui.tsx`:
 
-`gui-experimental.cjs` 已提交，直接用不需要构建。改完 `src/gui.tsx` 后重新构建：
+`gui-experimental.cjs` 已提交，直接用不需要构建；TUI 部分 `tui.tsx` 直接加载。改完 `src/gui.tsx` 后重新构建：
 
 ```sh
 npm install
@@ -74,9 +80,9 @@ The server part lists the `opencode` integration's connections and resolves each
 
 服务端读取 `opencode` 集成的连接列表，通过插件 API 解析每个连接凭据，再逐账号请求 `https://opencode.ai/zen/go/v1/usage`。key 不出服务端进程，也不落盘。
 
-The GUI part polls the `quota-widget/accounts` RPC every 15 seconds and renders a `ComposerPill`. Switching calls `quota-widget/activate`, which uses the app's own `credential.activate`.
+The GUI part polls the `quota-widget/accounts` RPC every 15 seconds and renders a `ComposerPill`. The TUI part polls the same RPC every 30 seconds and renders the session panel. Switching calls `quota-widget/activate`, which uses the app's own `credential.activate`.
 
-GUI 每 15 秒轮询 `quota-widget/accounts` RPC 并渲染 `ComposerPill`；切换调用 `quota-widget/activate`，走应用自己的 `credential.activate`。
+GUI 每 15 秒轮询 `quota-widget/accounts` RPC 并渲染 `ComposerPill`；TUI 每 30 秒轮询同一个 RPC 并渲染会话面板。切换调用 `quota-widget/activate`，走应用自己的 `credential.activate`。
 
 The auto-switch preference is stored in `settings.json` next to the plugin, which git ignores.
 
@@ -91,6 +97,10 @@ For each window the ranking sums `remaining % ÷ (time left ÷ window length)`. 
 `index.ts` is the server plugin: RPC methods, usage fetch, auto switch, the retry hook, and failed-session recovery.
 
 `index.ts` 是服务端插件：RPC 方法、拉取用量、自动切换、失败重试钩子和中断会话恢复。
+
+`tui.tsx` is the TUI part: the `/quota` command and the right-side quota panel.
+
+`tui.tsx` 是 TUI 部分：`/quota` 命令和右侧额度面板。
 
 `rpc.ts` defines the RPC contract between the server and GUI parts.
 
