@@ -31,72 +31,13 @@ export default Plugin.define({
     const [busy, setBusy] = createSignal<string | null>(null)
     let alive = true
 
-    let lastActiveID: string | undefined
-    let skipRecover = false
-    const recovered = new Map<string, number>()
-
-    const runningNow = async () => {
-      try {
-        return new Set(Object.keys((await ctx.client.session.active()) ?? {}))
-      } catch {
-        return new Set<string>()
-      }
-    }
-
-    // A switch can leave a session stopped on "Model unavailable"; send it a continue
-    // so the turn resumes on the new credential.
-    const recoverAfterSwitch = async (before: Set<string>) => {
-      try {
-        const candidates = new Set(before)
-        const page = await ctx.client.session.list({ limit: 50, order: "desc" })
-        const recent = Date.now() - 30 * 60_000
-        for (const item of page?.data ?? []) {
-          if (!item.parentID && (item.time?.updated ?? 0) >= recent && !item.time?.archived) {
-            candidates.add(item.id)
-          }
-        }
-        if (!candidates.size) return
-
-        await new Promise((resolve) => setTimeout(resolve, 2_500))
-        const running = await runningNow()
-        let sent = 0
-        for (const sessionID of candidates) {
-          if (running.has(sessionID)) continue
-          if (Date.now() - (recovered.get(sessionID) ?? 0) < 120_000) continue
-          try {
-            const messages = await ctx.client.message.list({ sessionID, limit: 4, order: "desc" })
-            const newest = (messages?.data ?? []).slice(0, 3)
-            const failure = newest
-              .map((item) => (item.type === "assistant" || item.type === "idle" ? item : undefined))
-              .find((item) => item?.error)
-            const error = JSON.stringify(failure?.error ?? "")
-            if (!/model unavailable|no model is available|not available in this session|provider\.no-route/i.test(error)) continue
-            recovered.set(sessionID, Date.now())
-            await ctx.client.session.prompt({ sessionID, text: "继续" })
-            sent += 1
-          } catch {
-            // one session failing to resume must not stop the others
-          }
-        }
-        if (sent) ctx.toast.show({ title: `已向 ${sent} 个会话发送「继续」`, variant: "success" })
-      } catch {
-        // recovery is best effort
-      }
-    }
-
     const load = async () => {
-      const before = await runningNow()
       try {
         const response = await ctx.client.rpc(Usage).accounts({})
         if (!alive) return
         const list = response?.accounts ?? []
         setAccounts(list)
         setAuto(response?.auto ?? true)
-        const activeID = list.find((item) => item.active)?.id
-        if (!skipRecover && activeID && lastActiveID && activeID !== lastActiveID) {
-          void recoverAfterSwitch(before)
-        }
-        lastActiveID = activeID
       } catch {
         // keep the last known values; the next poll retries
       }
@@ -113,7 +54,6 @@ export default Plugin.define({
     }
 
     const switchTo = async (id: string) => {
-      const before = await runningNow()
       setBusy(id)
       setAccounts((prev) => prev.map((item) => ({ ...item, active: item.id === id })))
       try {
@@ -121,11 +61,8 @@ export default Plugin.define({
       } catch {
         // a failed switch falls back to the server's view on the next poll
       }
-      skipRecover = true
       await load()
-      skipRecover = false
       setBusy(null)
-      void recoverAfterSwitch(before)
     }
 
     void load()

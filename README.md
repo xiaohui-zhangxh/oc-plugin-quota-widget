@@ -28,9 +28,9 @@ When a request fails with 402 / 429 / a quota 403, the plugin switches immediate
 
 请求报 402 / 429 / 配额类 403 时，立即切换账号并用新账号重试该请求。
 
-After a switch, the plugin checks the sessions that were running, or updated in the last 30 minutes. If one stopped on `Model unavailable: …`, it sends `继续` so the turn resumes on the new account. Subagent sessions are skipped, and each session gets at most one nudge every two minutes.
+Switching rebuilds the provider list, so turns that are running at that moment can stop on `Model unavailable: …`. Every 15 seconds the server plugin checks sessions that failed this way in the last 30 minutes. For a top-level session it waits until the model is routable, then sends `继续`, retrying with a 30-second to 5-minute backoff. A failed subagent is left to its parent: if the parent already finished successfully and, 30 seconds after the failure, still started no newer child as a retry, the plugin sends the parent a short notice with the child's id and error. The parent decides whether to retry; the child is never resumed directly. This runs in the server process, so it works even when the desktop window is closed.
 
-切换后插件会检查刚才在运行、或 30 分钟内更新过的会话；如果某个会话停在 `Model unavailable: …`，就给会话发送「继续」，让这一轮在新账号上接着跑。子代理会话跳过，同一会话两分钟内最多补一次。
+切换会重建 provider 列表，正好在跑的会话可能停在 `Model unavailable: …`。服务端插件每 15 秒检查一次 30 分钟内因此失败的会话。一级会话等模型恢复可路由后发送「继续」，失败则按 30 秒到 5 分钟退避重试。子代理失败交给父会话：如果父会话已成功结束，且失败 30 秒后仍没有新建重试子会话，插件就给父会话发一条通知，带上子会话 id 和错误；由父会话决定要不要重试，插件不会直接补跑子会话。恢复逻辑在服务端进程里跑，桌面窗口关着也生效。
 
 ## Install / 安装
 
@@ -88,9 +88,9 @@ For each window the ranking sums `remaining % ÷ (time left ÷ window length)`. 
 
 ## Files / 文件
 
-`index.ts` is the server plugin: RPC methods, usage fetch, auto switch, and the retry hook.
+`index.ts` is the server plugin: RPC methods, usage fetch, auto switch, the retry hook, and failed-session recovery.
 
-`index.ts` 是服务端插件：RPC 方法、拉取用量、自动切换和失败重试钩子。
+`index.ts` 是服务端插件：RPC 方法、拉取用量、自动切换、失败重试钩子和中断会话恢复。
 
 `rpc.ts` defines the RPC contract between the server and GUI parts.
 
