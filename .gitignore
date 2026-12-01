@@ -1,0 +1,5 @@
+node_modules/
+settings.json
+usage-key.txt
+.DS_Store
+*.log

@@ -1,0 +1,32 @@
+{
+  "name": "oc-plugin-quota-widget",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenCode Desktop plugin: OpenCode Go usage pill with per-account quotas and automatic switching",
+  "license": "MIT",
+  "author": "xiaohui-zhangxh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaohui-zhangxh/oc-plugin-quota-widget.git"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "quota",
+    "usage",
+    "opencode-go"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.4.3"
+  },
+  "devDependencies": {
+    "solid-js": "^1.9.0",
+    "vite": "^7.0.0",
+    "vite-plugin-solid": "^2.11.0"
+  }
+}
