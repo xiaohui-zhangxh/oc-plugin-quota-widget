@@ -34,9 +34,9 @@ Switching rebuilds the provider list, so turns that are running at that moment c
 
 ### TUI
 
-The same directory also ships a TUI part. In the terminal UI, run `/quota` (or pick **OpenCode Go 用量** in the command palette) to open the quota table in the session's right-side panel; run it again to close. Use ↑/↓ to pick an account, Enter to switch, `a` to toggle auto switch, `r` to refresh, `f` to toggle full screen, and Esc or `q` to close; the host falls back to full screen when the terminal is too narrow. The TUI part polls the same server RPC every 30 seconds, so proactive switching also works while the desktop window is closed.
+The same directory also ships a TUI part. The composer footer always shows the active account's remaining 5-hour quota, and at wide widths the session sidebar also shows the account with its 5-hour, weekly, and monthly remaining amounts; click either line to open the full table. In the terminal UI, run `/quota` (or pick **OpenCode Go 用量** in the command palette) to open that table in the session's right-side panel; run it again to close. Use ↑/↓ to pick an account, Enter to switch, `a` to toggle auto switch, `r` to refresh, `f` to toggle full screen, and Esc or `q` to close; the host falls back to full screen when the terminal is too narrow. The TUI part polls the same server RPC every 30 seconds, so proactive switching also works while the desktop window is closed.
 
-同一个目录也带 TUI 部分。在终端里运行 `/quota`（或在命令面板选 **OpenCode Go 用量**），额度表会开在会话右侧面板；再运行一次即关闭。↑↓ 选账号，Enter 切换，`a` 开关自动切换，`r` 刷新，`f` 全屏，Esc 或 `q` 关闭；终端太窄时宿主自动改成全屏。TUI 部分每 30 秒调同一个服务端 RPC，所以桌面窗口关着也能主动切号。
+同一个目录也带 TUI 部分。输入框下方的状态行常显当前账号 5 小时剩余额度；终端较宽时，会话右侧栏还会显示账号和 5 小时 / 周 / 月剩余量，点这两处都能打开完整表格。在终端里运行 `/quota`（或在命令面板选 **OpenCode Go 用量**），完整表格会开在会话右侧面板；再运行一次即关闭。↑↓ 选账号，Enter 切换，`a` 开关自动切换，`r` 刷新，`f` 全屏，Esc 或 `q` 关闭；终端太窄时宿主自动改成全屏。TUI 部分每 30 秒调同一个服务端 RPC，所以桌面窗口关着也能主动切号。
 
 ## Install / 安装
 

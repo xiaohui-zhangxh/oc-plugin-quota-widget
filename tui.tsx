@@ -90,6 +90,34 @@ export default Plugin.define({
       setCursor((index) => (index + delta + list.length) % list.length)
     }
 
+    const active = () => accounts().find((account) => account.active)
+    const remaining = () => {
+      const meters = active()?.meters
+      return meters ? 100 - meters.rolling.percent : undefined
+    }
+    const tone = () => {
+      if (error() || active()?.error) return ctx.theme.text.feedback.error.base
+      const left = remaining()
+      if (left === undefined) return ctx.theme.text.muted
+      if (left < 15) return ctx.theme.text.feedback.error.base
+      if (left < 35) return ctx.theme.text.feedback.warning.base
+      return ctx.theme.text.feedback.success.base
+    }
+    const summary = () => {
+      if (error()) return `额度 · ${error()}`
+      const account = active()
+      if (!account) return "剩余 —"
+      if (account.error) return `${account.label} · ${account.error}`
+      const meters = account.meters
+      if (!meters) return "剩余 —"
+      return `剩余 ${percent(meters.rolling)}`
+    }
+    const detail = () => {
+      const meters = active()?.meters
+      if (!meters) return summary()
+      return `5h ${percent(meters.rolling)} · wk ${percent(meters.weekly)} · mo ${percent(meters.monthly)}`
+    }
+
     void load()
     const timer = setInterval(() => void load(), POLL)
     const stop = ctx.data.on("credential.switched", () => void load())
@@ -174,6 +202,33 @@ export default Plugin.define({
       render: (panel) => (
         <Show when={panel.name === PANEL}>
           <Panel panel={panel} />
+        </Show>
+      ),
+    })
+
+    // Compact always-on line under the composer, matching the GUI pill. Clicking it opens
+    // the full table; the line hides while the panel is open so the two never duplicate.
+    ctx.ui.slot({
+      append: "prompt.footer",
+      render: (footer) => (
+        <Show when={footer.mode === "normal" && ctx.ui.panel.current()?.name !== PANEL}>
+          <text fg={tone()} onMouseUp={() => ctx.ui.panel.open(PANEL)}>
+            {summary()}
+          </text>
+        </Show>
+      ),
+    })
+
+    // The session sidebar is always on screen at wide widths, so it carries the full
+    // three-window summary without needing the panel open.
+    ctx.ui.slot({
+      append: "sidebar.footer",
+      render: () => (
+        <Show when={ctx.ui.panel.current()?.name !== PANEL}>
+          <box flexDirection="column" onMouseUp={() => ctx.ui.panel.open(PANEL)}>
+            <text fg={tone()}>{active()?.label ?? "OpenCode Go"}</text>
+            <text fg={ctx.theme.text.muted}>{detail()}</text>
+          </box>
         </Show>
       ),
     })
