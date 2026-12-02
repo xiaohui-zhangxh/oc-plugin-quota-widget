@@ -91,9 +91,15 @@ export default Plugin.define({
     }
 
     const active = () => accounts().find((account) => account.active)
+    // One spent window blocks the account, so the footer shows the smallest window.
     const remaining = () => {
       const meters = active()?.meters
-      return meters ? 100 - meters.rolling.percent : undefined
+      if (!meters) return undefined
+      return Math.min(
+        ...[meters.rolling, meters.weekly, meters.monthly].map((meter) =>
+          meter.limited ? 0 : 100 - meter.percent,
+        ),
+      )
     }
     const tone = () => {
       if (error() || active()?.error) return ctx.theme.text.feedback.error.base
@@ -108,9 +114,8 @@ export default Plugin.define({
       const account = active()
       if (!account) return "剩余 —"
       if (account.error) return `${account.label} · ${account.error}`
-      const meters = account.meters
-      if (!meters) return "剩余 —"
-      return `剩余 ${percent(meters.rolling)}`
+      const left = remaining()
+      return left === undefined ? "剩余 —" : `剩余 ${Math.max(0, Math.round(left))}%`
     }
     const detail = () => {
       const meters = active()?.meters

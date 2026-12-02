@@ -31,6 +31,30 @@ const account = {
   additionalProperties: false,
 }
 
+const switchLog = {
+  type: "object",
+  properties: {
+    at: { type: "number" },
+    from: { type: "string" },
+    to: { type: "string" },
+    reason: { type: "string" },
+  },
+  required: ["at", "from", "to", "reason"],
+  additionalProperties: false,
+}
+
+const settings = {
+  type: "object",
+  properties: {
+    auto: { type: "boolean" },
+    mode: { type: "string", enum: ["auto", "manual"] },
+    threshold: { type: "number" },
+    order: { type: "array", items: { type: "string" } },
+  },
+  required: ["auto", "mode", "threshold", "order"],
+  additionalProperties: false,
+}
+
 export const Usage = Rpc.define({
   id: "quota-widget",
   methods: {
@@ -41,10 +65,27 @@ export const Usage = Rpc.define({
         properties: {
           accounts: { type: "array", items: account },
           auto: { type: "boolean" },
+          mode: { type: "string", enum: ["auto", "manual"] },
+          threshold: { type: "number" },
+          order: { type: "array", items: { type: "string" } },
+          switches: { type: "array", items: switchLog },
         },
-        required: ["accounts", "auto"],
+        required: ["accounts", "auto", "mode", "threshold", "order", "switches"],
         additionalProperties: false,
       },
+    },
+    settings: {
+      input: {
+        type: "object",
+        properties: {
+          auto: { type: "boolean" },
+          mode: { type: "string", enum: ["auto", "manual"] },
+          threshold: { type: "number" },
+          order: { type: "array", items: { type: "string" } },
+        },
+        additionalProperties: false,
+      },
+      output: settings,
     },
     auto: {
       input: {

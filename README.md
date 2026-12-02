@@ -8,25 +8,29 @@ An OpenCode Desktop plugin that shows your OpenCode Go allowance in a pill above
 
 ## Features / 功能
 
-The pill always shows the active account's remaining 5-hour allowance, right above the composer.
+The pill always shows the active account's usable remaining allowance — the smallest of the three windows — right above the composer, so an account with a spent weekly or monthly window never looks healthy.
 
-胶囊始终显示当前账号 5 小时窗口的剩余额度，就在输入框上方。
+胶囊始终显示当前账号的可用额度（三个窗口里最小的那个），就在输入框上方；周或月窗口用完的账号不会再显示成健康状态。
 
 Click the pill to open a table of every account with remaining quota for the 5-hour, weekly, and monthly windows. The reset countdown sits under each number.
 
 点胶囊展开所有账号的表格，列出 5 小时、周、月三个窗口的剩余额度，数字下方是重置倒计时。
 
-Click an account name to make it the active account. The current one is marked 当前.
+Click an account name to make it the active account. The current one is marked with a green dot and 当前.
 
-点账号名即可切换账号，当前账号标注「当前」。
+点账号名即可切换账号，当前账号用绿色圆点和「当前」标注。
 
-Auto switch is on by default. When the active account's worst window reaches 95% used, the plugin switches to the account whose unused allowance expires soonest, so quota is spent before it resets. At 100% it takes the least-used account that still has room, and it stays put when no account qualifies.
+Auto switch is on by default. When any window of the active account reaches 99% used — or any window is exhausted — the plugin switches to an account that still has room in every window, because one spent window blocks the account even when the others have room. In auto mode the monthly window is compared first, then weekly, then the 5-hour window, preferring the allowance that is about to expire unused; in manual mode the switch follows the order dragged in settings, top to bottom, and wraps at the end. The threshold defaults to 99% and is configurable. When nothing is below the threshold it takes the least-used account that still has room, and it stays put when no account qualifies. The pill shows the usable allowance, which is the smallest of the three windows.
 
-自动切换默认开启。当前账号任一窗口用到 95% 时，切到额度最快过期、还能用的账号，尽量在重置前把额度用完；到 100% 时切到剩余压力最小的账号；都不满足就不切。
+自动切换默认开启。当前账号任一窗口用到 99%（可配置）或任一窗口用完时，切到一个三个窗口都还有余量的账号：只要有一个窗口用完，账号就不能用了，另外两个窗口剩再多也没用。自动模式先比月额度，再比周额度，最后比 5 小时额度，优先用掉快要作废的额度；手动模式按设置里拖动出的顺序从上到下切换，到底后回到顶部。没有账号低于阈值时，切换到还有余量、压力最小的账号；都不满足就不切。胶囊显示的是可用额度，即三个窗口里最小的那个。
 
 When a request fails with 402 / 429 / a quota 403, the plugin switches immediately and retries the request on the new account.
 
 请求报 402 / 429 / 配额类 403 时，立即切换账号并用新账号重试该请求。
+
+Click the gear at the bottom right of the panel to open settings: the switch threshold, the rule (auto or manual), the draggable account order for manual mode, and the switch log for the last two days with the time, the accounts, and the reason. Settings and the log are stored in `settings.json` next to the plugin.
+
+点面板右下角的齿轮进入设置：切换阈值、切换规则（自动或手动）、手动模式下可拖动的账号顺序，以及最近两天的切换记录（时间、账号、原因）。设置和记录都保存在插件目录的 `settings.json`。
 
 Switching rebuilds the provider list, so turns that are running at that moment can stop on `Model unavailable: …`. Every 15 seconds the server plugin checks sessions that failed this way in the last 30 minutes. For a top-level session it waits until the model is routable, then sends `继续`, retrying with a 30-second to 5-minute backoff. A failed subagent is left to its parent: if the parent already finished successfully and, 30 seconds after the failure, still started no newer child as a retry, the plugin sends the parent a short notice with the child's id and error. The parent decides whether to retry; the child is never resumed directly. This runs in the server process, so it works even when the desktop window is closed.
 
@@ -34,9 +38,9 @@ Switching rebuilds the provider list, so turns that are running at that moment c
 
 ### TUI
 
-The same directory also ships a TUI part. The composer footer always shows the active account's remaining 5-hour quota, and at wide widths the session sidebar also shows the account with its 5-hour, weekly, and monthly remaining amounts; click either line to open the full table. In the terminal UI, run `/quota` (or pick **OpenCode Go 用量** in the command palette) to open that table in the session's right-side panel; run it again to close. Use ↑/↓ to pick an account, Enter to switch, `a` to toggle auto switch, `r` to refresh, `f` to toggle full screen, and Esc or `q` to close; the host falls back to full screen when the terminal is too narrow. The TUI part polls the same server RPC every 30 seconds, so proactive switching also works while the desktop window is closed.
+The same directory also ships a TUI part. The composer footer always shows the active account's usable remaining quota, the smallest of the three windows, and at wide widths the session sidebar also shows the account with its 5-hour, weekly, and monthly remaining amounts; click either line to open the full table. In the terminal UI, run `/quota` (or pick **OpenCode Go 用量** in the command palette) to open that table in the session's right-side panel; run it again to close. Use ↑/↓ to pick an account, Enter to switch, `a` to toggle auto switch, `r` to refresh, `f` to toggle full screen, and Esc or `q` to close; the host falls back to full screen when the terminal is too narrow. The TUI part polls the same server RPC every 30 seconds, so proactive switching also works while the desktop window is closed.
 
-同一个目录也带 TUI 部分。输入框下方的状态行常显当前账号 5 小时剩余额度；终端较宽时，会话右侧栏还会显示账号和 5 小时 / 周 / 月剩余量，点这两处都能打开完整表格。在终端里运行 `/quota`（或在命令面板选 **OpenCode Go 用量**），完整表格会开在会话右侧面板；再运行一次即关闭。↑↓ 选账号，Enter 切换，`a` 开关自动切换，`r` 刷新，`f` 全屏，Esc 或 `q` 关闭；终端太窄时宿主自动改成全屏。TUI 部分每 30 秒调同一个服务端 RPC，所以桌面窗口关着也能主动切号。
+同一个目录也带 TUI 部分。输入框下方的状态行常显当前账号的可用额度（三个窗口里最小的那个）；终端较宽时，会话右侧栏还会显示账号和 5 小时 / 周 / 月剩余量，点这两处都能打开完整表格。在终端里运行 `/quota`（或在命令面板选 **OpenCode Go 用量**），完整表格会开在会话右侧面板；再运行一次即关闭。↑↓ 选账号，Enter 切换，`a` 开关自动切换，`r` 刷新，`f` 全屏，Esc 或 `q` 关闭；终端太窄时宿主自动改成全屏。TUI 部分每 30 秒调同一个服务端 RPC，所以桌面窗口关着也能主动切号。
 
 ## Install / 安装
 
@@ -84,13 +88,13 @@ The GUI part polls the `quota-widget/accounts` RPC every 15 seconds and renders 
 
 GUI 每 15 秒轮询 `quota-widget/accounts` RPC 并渲染 `ComposerPill`；TUI 每 30 秒轮询同一个 RPC 并渲染会话面板。切换调用 `quota-widget/activate`，走应用自己的 `credential.activate`。
 
-The auto-switch preference is stored in `settings.json` next to the plugin, which git ignores.
+Settings (auto switch, mode, threshold, manual order) and the last two days of switch logs are stored in `settings.json` next to the plugin, which git ignores.
 
-自动切换开关保存在插件目录的 `settings.json`，该文件已被 gitignore。
+设置（自动切换开关、模式、阈值、手动顺序）和最近两天的切换记录保存在插件目录的 `settings.json`，该文件已被 gitignore。
 
-For each window the ranking sums `remaining % ÷ (time left ÷ window length)`. A higher score means more allowance is about to expire unused, so that account is used first.
+In auto mode the windows are compared in order monthly → weekly → 5-hour, and only a tie falls through to the next window. Within a window the score is `remaining % ÷ (time left ÷ window length)`, so both a soon reset and plenty left count as urgent. Manual mode follows the dragged order instead of the score.
 
-排序时对每个窗口计算 `剩余百分比 ÷（剩余时间 ÷ 窗口长度）` 再求和。分数越高说明越多额度快要作废，优先使用该账号。
+自动模式下按 月 → 周 → 5 小时 的顺序逐级比较，前一级有差异就不再往下比。每个窗口内用 `剩余百分比 ÷（剩余时间 ÷ 窗口长度）` 打分，快到期的和剩得多的都会更靠前。手动模式改用拖动出的顺序，不再算分。
 
 ## Files / 文件
 
