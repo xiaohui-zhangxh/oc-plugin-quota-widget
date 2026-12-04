@@ -190,8 +190,6 @@ function pressure(account: Account) {
   return Math.max(...windows.map((item) => (item.limited ? HARD_LIMIT : item.percent)))
 }
 
-const WINDOW_HOURS = { rolling: 5, weekly: 168, monthly: 720 } as const
-
 // Monthly quota takes longest to build back once it expires, so it is compared first, then
 // weekly, then the 5-hour window; a lower window only decides when the higher ones tie.
 const WINDOW_ORDER = ["monthly", "weekly", "rolling"] as const
@@ -225,24 +223,18 @@ function bindingWindow(account: Account) {
   return key
 }
 
-// Unused allowance that resets soon is allowance about to be wasted, so spend it first:
-// remaining share of the window divided by the share of its cycle still left.
-function urgency(account: Account, key: keyof Meters) {
-  const meter = account.meters?.[key]
-  if (!meter || meter.limited) return Number.NEGATIVE_INFINITY
-  const remaining = 100 - meter.percent
-  if (remaining <= 0) return Number.NEGATIVE_INFINITY
-  const hours = Math.max(0.5, (meter.resetsAt - Date.now()) / 3_600_000)
-  return remaining / (hours / WINDOW_HOURS[key])
-}
-
+// Allowance that resets soon is allowance about to be wasted, so spend it first: the account
+// expiring sooner wins, and when two expire at the same moment the less-used one wins. Accounts
+// in the candidate pool always have all three windows, so the meters are present.
 function preferred(candidate: Account, current: Account) {
+  if (!candidate.meters || !current.meters) return false
   for (const key of WINDOW_ORDER) {
-    const left = urgency(candidate, key)
-    const right = urgency(current, key)
-    if (left !== right) return left > right
+    const left = candidate.meters[key]
+    const right = current.meters[key]
+    if (left.resetsAt !== right.resetsAt) return left.resetsAt < right.resetsAt
+    if (left.percent !== right.percent) return left.percent < right.percent
   }
-  return pressure(candidate) < pressure(current)
+  return false
 }
 
 // Manual mode follows the dragged order and wraps at the end, so a recovered account at the

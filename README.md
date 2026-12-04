@@ -20,9 +20,9 @@ Click an account name to make it the active account. The current one is marked w
 
 点账号名即可切换账号，当前账号用绿色圆点和「当前」标注。
 
-Auto switch is on by default. When any window of the active account reaches 99% used — or any window is exhausted — the plugin switches to an account that still has room in every window, because one spent window blocks the account even when the others have room. In auto mode the monthly window is compared first, then weekly, then the 5-hour window, preferring the allowance that is about to expire unused; in manual mode the switch follows the order dragged in settings, top to bottom, and wraps at the end. The threshold defaults to 99% and is configurable. When nothing is below the threshold it takes the least-used account that still has room, and it stays put when no account qualifies. The pill shows the usable allowance, which is the smallest of the three windows.
+Auto switch is on by default. When any window of the active account reaches 99% used — or any window is exhausted — the plugin switches to an account that still has room in every window, because one spent window blocks the account even when the others have room. In auto mode the monthly window is compared first, then weekly, then the 5-hour window: the account resetting sooner goes first, and when two reset at the same moment the less-used one goes first, so allowance closest to expiring is spent first. In manual mode the switch follows the order dragged in settings, top to bottom, and wraps at the end. The threshold defaults to 99% and is configurable. When nothing is below the threshold it falls back to any account that still has room, in the same order, and it stays put when no account qualifies. The pill shows the usable allowance, which is the smallest of the three windows.
 
-自动切换默认开启。当前账号任一窗口用到 99%（可配置）或任一窗口用完时，切到一个三个窗口都还有余量的账号：只要有一个窗口用完，账号就不能用了，另外两个窗口剩再多也没用。自动模式先比月额度，再比周额度，最后比 5 小时额度，优先用掉快要作废的额度；手动模式按设置里拖动出的顺序从上到下切换，到底后回到顶部。没有账号低于阈值时，切换到还有余量、压力最小的账号；都不满足就不切。胶囊显示的是可用额度，即三个窗口里最小的那个。
+自动切换默认开启。当前账号任一窗口用到 99%（可配置）或任一窗口用完时，切到一个三个窗口都还有余量的账号：只要有一个窗口用完，账号就不能用了，另外两个窗口剩再多也没用。自动模式先比月额度，再比周额度，最后比 5 小时额度：同一级先选重置时间更早的账号，重置时间相同再选用量更少的，这样先到期的额度先被用掉；手动模式按设置里拖动出的顺序从上到下切换，到底后回到顶部。没有账号低于阈值时，退回到还有余量的账号中按同一规则最靠前的；都不满足就不切。胶囊显示的是可用额度，即三个窗口里最小的那个。
 
 When a request fails with 402 / 429 / a quota 403, the plugin switches immediately and retries the request on the new account.
 
@@ -92,9 +92,9 @@ Settings (auto switch, mode, threshold, manual order) and the last two days of s
 
 设置（自动切换开关、模式、阈值、手动顺序）和最近两天的切换记录保存在插件目录的 `settings.json`，该文件已被 gitignore。
 
-In auto mode the windows are compared in order monthly → weekly → 5-hour, and only a tie falls through to the next window. Within a window the score is `remaining % ÷ (time left ÷ window length)`, so both a soon reset and plenty left count as urgent. Manual mode follows the dragged order instead of the score.
+In auto mode the windows are compared in order monthly → weekly → 5-hour, and only a tie falls through to the next window. Within a window the account that resets sooner wins; when the reset times are equal, the account with the lower used percentage wins. Manual mode follows the dragged order instead.
 
-自动模式下按 月 → 周 → 5 小时 的顺序逐级比较，前一级有差异就不再往下比。每个窗口内用 `剩余百分比 ÷（剩余时间 ÷ 窗口长度）` 打分，快到期的和剩得多的都会更靠前。手动模式改用拖动出的顺序，不再算分。
+自动模式下按 月 → 周 → 5 小时 的顺序逐级比较，前一级有差异就不再往下比。每个窗口内先比重置时间，越早重置越靠前；重置时间相同再比已用百分比，用得越少越靠前。手动模式改用拖动出的顺序，不再算分。
 
 ## Files / 文件
 
