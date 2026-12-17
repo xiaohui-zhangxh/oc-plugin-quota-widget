@@ -44,9 +44,9 @@ The same directory also ships a TUI part. The composer footer always shows the a
 
 ## Install / 安装
 
-Requires OpenCode v2. Clone the repo into the global plugins directory; the server and TUI parts load automatically. The desktop pill needs a build with GUI plugin support.
+Requires OpenCode v2 with Psychoscript GUI plugin support (OpenCode Desktop 2.6.0 or newer). Clone the repo into the global plugins directory; the server, TUI, and GUI parts load automatically.
 
-需要 OpenCode v2。把仓库克隆到全局插件目录即可自动加载服务端和 TUI 部分；桌面胶囊需要支持 GUI 插件的版本。
+需要 OpenCode v2，且桌面端支持 Psychoscript GUI 插件（OpenCode Desktop 2.6.0 及以上）。把仓库克隆到全局插件目录即可自动加载服务端、TUI 和桌面 GUI 部分。
 
 ```sh
 git clone https://github.com/xiaohui-zhangxh/oc-plugin-quota-widget \
@@ -65,18 +65,9 @@ To load it from another directory, add that directory to `plugins` in `~/.config
 
 ## Build / 构建
 
-The GUI bundle `gui-experimental.cjs` is committed, so no build is needed to use the plugin. The TUI part `tui.tsx` is loaded directly. Rebuild the GUI after changing `src/gui.tsx`:
+The Desktop GUI is a Psychoscript plugin loaded directly from `gui/plugin.toml` and `gui/init.js`; no build step is needed. The TUI part `tui.tsx` is also loaded directly. After editing GUI files, reload the window (Cmd+R) or let Desktop hot-reload it; Desktop asks you to trust the updated `server-write` capability again when the plugin files change.
 
-`gui-experimental.cjs` 已提交，直接用不需要构建；TUI 部分 `tui.tsx` 直接加载。改完 `src/gui.tsx` 后重新构建：
-
-```sh
-npm install
-npm run build
-```
-
-`vite.config.ts` uses the `gui()` preset from `@opencode/plugin/gui/vite`.
-
-`vite.config.ts` 使用 `@opencode/plugin/gui/vite` 提供的 `gui()` 预设。
+桌面 GUI 是 Psychoscript 插件，直接加载 `gui/plugin.toml` 和 `gui/init.js`，不需要构建；TUI 部分 `tui.tsx` 也直接加载。修改 GUI 文件后重载窗口（Cmd+R）或等桌面端热重载即可；文件变化后桌面端会再次弹出信任确认，需要确认 `server-write` 能力。
 
 ## How it works / 工作原理
 
@@ -110,17 +101,13 @@ In auto mode the windows are compared in order monthly → weekly → 5-hour, an
 
 `rpc.ts` 定义服务端与 GUI 之间的 RPC 契约。
 
-`src/gui.tsx` renders the composer pill and the account table.
+`gui/plugin.toml` and `gui/init.js` are the Desktop Psychoscript GUI: the composer pill, account table, and settings panel, talking to the server over the `quota-widget` RPC.
 
-`src/gui.tsx` 渲染胶囊与账号表格。
+`gui/plugin.toml` 和 `gui/init.js` 是桌面端 Psychoscript GUI：胶囊、账号表格和设置面板，通过 `quota-widget` RPC 与服务端通信。
 
-`gui-experimental.cjs` is the built GUI bundle the desktop app loads.
+`src/gui.tsx`, `gui-experimental.cjs`, and `vite.config.ts` are the legacy Electron GUI bundle kept for history; current OpenCode Desktop no longer loads them.
 
-`gui-experimental.cjs` 是桌面端加载的 GUI 构建产物。
-
-`vite.config.ts` builds the GUI bundle.
-
-`vite.config.ts` 是 GUI 构建配置。
+`src/gui.tsx`、`gui-experimental.cjs` 和 `vite.config.ts` 是保留作参考的旧 Electron GUI 产物，当前 OpenCode 桌面端不再加载。
 
 ## License / 许可
 

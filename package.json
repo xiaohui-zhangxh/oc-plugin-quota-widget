@@ -17,6 +17,12 @@
     "opencode-go"
   ],
   "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./tui": "./tui.tsx",
+    "./rpc": "./rpc.ts",
+    "./gui-experimental": "./gui/plugin.toml"
+  },
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch"

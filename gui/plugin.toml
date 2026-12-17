@@ -1,0 +1,7 @@
+id = "quota-widget"
+name = "Quota Widget"
+version = "0.3.0"
+contract = "1.21"
+description = "OpenCode Go usage pill with per-account quotas and automatic switching"
+entry = "init.js"
+capabilities = ["server-write"]
